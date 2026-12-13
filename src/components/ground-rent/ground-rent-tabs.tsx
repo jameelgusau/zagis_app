@@ -7,6 +7,9 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { RateTable } from "./rates/rate-table";
+import { AnnualVerification } from "./verification/annual-verification";
+import { RentHistory } from "./rate-history/rent-history";
+
 
 export function GroundRentTabs() {
   return (
@@ -30,11 +33,11 @@ export function GroundRentTabs() {
       </TabsContent>
 
       <TabsContent value="verification">
-        <div>Annual Verification will go here.</div>
+        <AnnualVerification />
       </TabsContent>
 
       <TabsContent value="history">
-        <div>Rent History will go here.</div>
+        <RentHistory />
       </TabsContent>
     </Tabs>
   );

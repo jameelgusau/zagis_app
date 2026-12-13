@@ -9,5 +9,5 @@ export default axios.create({
 
 export const axiosPrivate = axios.create({
     baseURL,
-    withCredentials: true, // important for refresh cookie
+    withCredentials: true,
 });

@@ -67,8 +67,8 @@ export function UpdateLgas({ open, setOpen, selected }: { open: boolean, setOpen
       name: "",
     }
   });
-  //  const controller =  new AbortController();
 
+  
   useEffect(() => {
     if (selected) {
       const zoneType = zoneList.find(item => item.value === selected.zone_id)

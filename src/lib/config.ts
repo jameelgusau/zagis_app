@@ -279,5 +279,33 @@ export const APIS = {
     getGroundRentRates: {
         method: "GET",
         path: "/api/ground-rent-rate"
+    },
+    addGroundrentRate: {
+        method: "POST",
+        path: "/api/ground-rent-rate"
+    },
+    updateGroundRentRate: {
+        method: "PUT",
+        path: "/api/ground-rent-rate"
+    },
+    deleteGroundRentRate: {
+        method: "DELETE",
+        path: ({ id }: { id: string }) => `/api/ground-rent-rate/${id}`,
+    },
+    verifyGroundRent: {
+        method: "POST",
+        path: "/api/verify-ground-rent"
+    },
+    getGroundRentRateById: {
+        method: "GET",
+        path: ({ id }: { id: string }) => `/api/ground-rent-history/${id}`,
+    },
+    getFilePropertyByIdDetail: {
+        method: "GET",
+        path: ({ id }: { id: string }) => `/api/files/${id}/details`,
+    },
+    getFileSearch: {
+        method: "GET",
+        path: "/api/files/search"
     }
 }

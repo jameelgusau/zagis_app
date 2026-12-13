@@ -27,6 +27,8 @@ interface FormDatePickerProps<T extends FieldValues> {
     placeholder?: string;
     fromYear?: number;
     toYear?: number;
+    minDate?: Date;
+    maxDate?: Date;
     className?: string;
     rules?: Omit<
         RegisterOptions<T, Path<T>>,
@@ -41,6 +43,8 @@ export function FormDatePicker<T extends FieldValues>({
     placeholder = "Pick a date",
     fromYear = 1900,
     toYear = new Date().getFullYear(),
+    minDate,
+    maxDate,
     className,
     rules,
 }: FormDatePickerProps<T>) {
@@ -52,7 +56,9 @@ export function FormDatePicker<T extends FieldValues>({
             render={({ field }) => (
                 <div className={cn("space-y-2 relative", className)}>
                     {label && (
-                        <label className="text-[12px] font-bold">{label}</label>
+                        <label className="text-[12px] font-bold">
+                            {label}
+                        </label>
                     )}
 
                     <Popover>
@@ -67,10 +73,13 @@ export function FormDatePicker<T extends FieldValues>({
                             >
                                 <div className="flex items-center">
                                     <CalendarIcon className="mr-2 h-4 w-4" />
-                                    {field.value ? format(field.value, "P") : placeholder}
+                                    {field.value
+                                        ? format(field.value, "P")
+                                        : placeholder}
                                 </div>
                             </Button>
                         </PopoverTrigger>
+
                         {field.value && (
                             <Button
                                 type="button"
@@ -86,14 +95,18 @@ export function FormDatePicker<T extends FieldValues>({
                         <PopoverContent className="w-auto p-0">
                             <Calendar
                                 mode="single"
-                                selected={
-                                    field.value as Date
-                                        ? field.value
-                                        : undefined
-                                }
+                                selected={field.value as Date || undefined}
                                 onSelect={field.onChange}
                                 startMonth={new Date(fromYear, 0)}
-                                endMonth={new Date(toYear, new Date().getDay() + 1)}
+                                endMonth={new Date(toYear, 11)}
+                                disabled={[
+                                    ...(minDate
+                                        ? [{ before: minDate }]
+                                        : []),
+                                    ...(maxDate
+                                        ? [{ after: maxDate }]
+                                        : []),
+                                ]}
                                 autoFocus
                                 captionLayout="dropdown"
                             />

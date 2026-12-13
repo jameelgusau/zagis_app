@@ -4,22 +4,26 @@
 import { useState } from "react";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { format } from "date-fns";
+import { useForm, SubmitHandler, useWatch } from "react-hook-form";
+import { APIS } from '@/lib/config';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { toast } from 'sonner';
 import { Label } from "@/components/ui/label";
+import { useAxiosPrivate } from "@/hooks/useAxiosPrivate";
+import { LanduseAndPurpose, Lga, Lgas } from "@/lib/types";
+import { FormSelect } from "@/components/react-select";
+import { FormDatePicker } from "@/components/calender/FormDatePicker";
+import { handleApiError } from "@/services/apiHandler";
+import { GroundRentRate } from "./rate-table";
 
 export interface ZoneOption {
   id: string;
@@ -32,7 +36,7 @@ export interface PurposeOption {
 }
 
 export interface GroundRentRatePayload {
-  zone_id: string;
+  lga_id: string;
   purpose_id: string;
   rate_per_sqm: number;
   effective_from: string;
@@ -42,77 +46,130 @@ export interface GroundRentRatePayload {
 interface RateFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  zones: ZoneOption[];
-  purposes: PurposeOption[];
+  lgas: Lgas[];
+  setRates: (rates: GroundRentRate[]) => void;
+  purposes: LanduseAndPurpose[];
   onSubmit: (values: GroundRentRatePayload) => Promise<void>;
+}
+
+type SelectData = {
+  value: string;
+  label: string;
+}
+
+interface NewUserFormInput {
+  lga: SelectData;
+  purpose: SelectData;
+  landuse: SelectData;
+  rate_per_sqm: number;
+  effective_from: string;
+  effective_to: string | null;
 }
 
 export function RateFormDialog({
   open,
   onOpenChange,
-  zones,
-  purposes,
-  onSubmit,
+  lgas: lgasData,
+  purposes: landusesAndPurposes,
+  setRates,
 }: RateFormDialogProps) {
-  const [zoneId, setZoneId] = useState("");
-  const [purposeId, setPurposeId] = useState("");
   const [rate, setRate] = useState("");
-  const [effectiveFrom, setEffectiveFrom] = useState("");
-  const [effectiveTo, setEffectiveTo] = useState("");
-  const [loading, setLoading] = useState(false);
+  const axiosPrivate = useAxiosPrivate();
 
-  const resetForm = () => {
-    setZoneId("");
-    setPurposeId("");
-    setRate("");
-    setEffectiveFrom("");
-    setEffectiveTo("");
-  };
+  const {
+    register,
+    formState: { errors, isSubmitting },
+    handleSubmit,
+    control,
+    reset
+  } = useForm<NewUserFormInput>();
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const selectedLga = useWatch({
+    control,
+    name: "landuse",
+  });
 
-    if (!zoneId || !purposeId || !rate || !effectiveFrom) {
-      return;
+  const effectiveFrom = useWatch({
+    control,
+    name: "effective_from",
+  });
+
+  const landuses = (landusesAndPurposes || []).map((item: LanduseAndPurpose) => ({
+    value: item.id,
+    label: item.landuse_name,
+  }))
+
+  const lgasDataSelect = (lgasData || []).map((item: Lgas) => ({
+    value: item.id,
+    label: item.name,
+  }))
+
+  const purposes = (landusesAndPurposes || [])
+    .flatMap((item) =>
+      item.detailedLanduses
+        .filter(
+          (purpose) => purpose.landuse_id === selectedLga?.value
+        )
+        .map((purpose) => ({
+          value: purpose.id,
+          label: purpose.purpose_name,
+        }))
+    );
+
+  const onSubmit: SubmitHandler<NewUserFormInput> = async (data) => {
+    const { addGroundrentRate: { path }, getLanduseAndPurpose } = APIS;
+    const newData = {
+      lga_id: data.lga.value,
+      purpose_id: data.purpose.value,
+      rate_per_sqm: data.rate_per_sqm,
+      effective_from: format(data.effective_from, "yyyy-MM-dd"),
+      effective_to: data.effective_to
+        ? format(data.effective_to, "yyyy-MM-dd")
+        : null,
     }
 
-    const rateValue = Number(rate);
-
-    if (!Number.isFinite(rateValue) || rateValue <= 0) {
-      return;
-    }
-
-    if (effectiveTo && effectiveTo < effectiveFrom) {
-      return;
-    }
-
+    console.log("Submitting new ground rent rate:", newData);
     try {
-      setLoading(true);
+      const response = await axiosPrivate.post(
+        path,
+        newData,
 
-      await onSubmit({
-        zone_id: zoneId,
-        purpose_id: purposeId,
-        rate_per_sqm: rateValue,
-        effective_from: effectiveFrom,
-        effective_to: effectiveTo || null,
-      });
-
-      resetForm();
-      onOpenChange(false);
-    } finally {
-      setLoading(false);
+      );
+      if (response.data.meta.status !== 200) throw "Fail to add File";
+      const { message } = response.data.meta;
+      const users = await axiosPrivate.get(getLanduseAndPurpose.path)
+      const rateData = users.data.data ?? [];
+      setRates(rateData.map((item: any) => ({
+        id: item.id,
+        lga:
+          item.lga?.name ??
+          item.lga_name ??
+          item.lga ??
+          "N/A",
+        zone:
+          item.zone?.name ??
+          item.zone_name ??
+          item.zone ??
+          "N/A",
+        purpose:
+          item.purpose?.name ??
+          item.purpose_name ??
+          item.purpose ??
+          "N/A",
+        rate_per_sqm: Number(item.rate_per_sqm),
+        effective_from: item.effective_from,
+        effective_to: item.effective_to,
+      })));
+      toast.success(message, { position: "top-right" })
+      onOpenChange(false)
+      reset()
+    } catch (err) {
+      handleApiError(err);
     }
-  };
-
+  }
   return (
     <Dialog
-      open={open}
-      onOpenChange={(value) => {
-        if (!loading) {
-          onOpenChange(value);
-          if (!value) resetForm();
-        }
-      }}
+      open={open} onOpenChange={onOpenChange}
     >
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
@@ -122,85 +179,105 @@ export function RateFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label>Zone</Label>
-            <Select value={zoneId} onValueChange={setZoneId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select zone" />
-              </SelectTrigger>
-              <SelectContent>
-                {zones.map((zone) => (
-                  <SelectItem key={zone.id} value={zone.id}>
-                    {zone.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <div className="relative flex-1">
+            <FormSelect
+              name="lga"
+              control={control}
+              label="Local Government Area"
+              placeholder="Select a LGA"
+              options={lgasDataSelect}
+              rules={{ required: true }}
+            />
+            {errors.lga && (
+              <em className="inline-block absolute bottom-[-19.5px] left-2.5 text-destructive italic text-[0.7em]">Select a LGA</em>
+            )}
           </div>
-
-          <div className="space-y-2">
-            <Label>Purpose</Label>
-            <Select value={purposeId} onValueChange={setPurposeId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select purpose" />
-              </SelectTrigger>
-              <SelectContent>
-                {purposes.map((purpose) => (
-                  <SelectItem key={purpose.id} value={purpose.id}>
-                    {purpose.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="mt-3 w-full flex gap-2.5">
+            <div className="relative flex-1">
+              <FormSelect
+                name="landuse"
+                control={control}
+                label="Land Use"
+                placeholder="Select Land Use"
+                options={landuses}
+                rules={{ required: true }}
+              />
+              {errors.landuse && (
+                <em className="inline-block absolute bottom-[-19.5px] left-2.5 text-destructive italic text-[0.7em]">Select a Land Use</em>
+              )}
+            </div>
+            <div className="relative flex-1">
+              <FormSelect
+                name="purpose"
+                control={control}
+                label="Land Purpose"
+                placeholder="Select Land Purpose"
+                options={purposes}
+                rules={{ required: true }}
+              />
+              {errors.purpose && (
+                <em className="inline-block absolute bottom-[-19.5px] left-2.5 text-destructive italic text-[0.7em]">Select a Purpose</em>
+              )}
+            </div>
           </div>
-
-          <div className="space-y-2">
+          <div className="relative space-y-2">
             <Label>Rate per square metre (₦)</Label>
             <Input
+              className="form-input"
+              placeholder="e.g. 150.00"
               type="number"
               min="0.01"
               step="0.01"
-              placeholder="e.g. 150.00"
-              value={rate}
-              onChange={(e) => setRate(e.target.value)}
+              {...register("rate_per_sqm", {
+                required: "Rate per square metre is required",
+                valueAsNumber: true,
+                min: {
+                  value: 0.01,
+                  message: "Rate must be greater than 0",
+                },
+              })}
             />
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Effective From</Label>
-              <Input
-                type="date"
-                value={effectiveFrom}
-                onChange={(e) => setEffectiveFrom(e.target.value)}
-                required
+            {errors.rate_per_sqm && (
+              <em className="block text-destructive italic text-xs">
+                {errors.rate_per_sqm.message}
+              </em>
+            )}
+          </div>
+          <div className="mt-3 w-full flex gap-2.5">
+            <div className="relative w-full">
+              <FormDatePicker
+                name="effective_from"
+                control={control}
+                label="Effective From"
+                fromYear={1900}
+                toYear={new Date().getFullYear()}
+                rules={{ required: "Select an effective date" }}
               />
             </div>
 
-            <div className="space-y-2">
-              <Label>Effective To (Optional)</Label>
-              <Input
-                type="date"
-                value={effectiveTo}
-                min={effectiveFrom || undefined}
-                onChange={(e) => setEffectiveTo(e.target.value)}
+            <div className="relative w-full">
+              <FormDatePicker
+                name="effective_to"
+                control={control}
+                label="Effective To (Optional)"
+                fromYear={1900}
+                toYear={new Date().getFullYear() + 10}
+                minDate={
+                  effectiveFrom ? new Date(effectiveFrom) : undefined
+                }
               />
             </div>
           </div>
 
           <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={loading}
-            >
-              Cancel
-            </Button>
+            <DialogClose asChild>
+              <Button variant="outline" onClick={() => reset()}>Cancel</Button>
+            </DialogClose>
 
-            <Button type="submit" disabled={loading}>
-              {loading ? "Saving..." : "Save Rate"}
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Saving..." : "Save Rate"}
             </Button>
           </DialogFooter>
         </form>
