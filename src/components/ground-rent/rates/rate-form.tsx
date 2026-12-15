@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from 'sonner';
 import { Label } from "@/components/ui/label";
 import { useAxiosPrivate } from "@/hooks/useAxiosPrivate";
-import { LanduseAndPurpose, Lga, Lgas } from "@/lib/types";
+import { LanduseAndPurpose, Lgas } from "@/lib/types";
 import { FormSelect } from "@/components/react-select";
 import { FormDatePicker } from "@/components/calender/FormDatePicker";
 import { handleApiError } from "@/services/apiHandler";

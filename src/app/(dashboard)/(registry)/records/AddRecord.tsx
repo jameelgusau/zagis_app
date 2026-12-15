@@ -21,13 +21,18 @@ import { useDashboardStore } from "@/store/dashboard-store";
 import { Spinner } from "@/components/ui/spinner";
 import { APIS } from '@/lib/config';
 import { FormSelect } from "@/components/react-select";
-import { getFilesRequest, getLanduseAndPurposeRequest } from "@/services/fetchdata";
+import { getFilesRequest, getLanduseAndPurposeRequest, getLgasRequest } from "@/services/fetchdata";
 import { handleApiError } from "@/services/apiHandler";
 import { Input } from "@/components/ui/input";
 import { CertTypes } from "@/lib/data";
 import RHFRadioGroup from "@/components/RadioInput";
 import { bool } from "@/lib/data";
-import { LanduseAndPurpose } from "@/lib/types";
+import { LanduseAndPurpose, Lgas } from "@/lib/types";
+
+export interface ZoneOption {
+  id: string;
+  name: string;
+}
 
 type SelectData = {
   value: string;
@@ -45,6 +50,7 @@ interface NewUserFormInput {
   collection_date: string;
   collected: string;
   type: SelectData;
+  lga: SelectData;
   landuse: SelectData;
   purpose: SelectData;
 }
@@ -52,13 +58,17 @@ interface NewUserFormInput {
 export function AddRecord() {
   const [open, setOpen] = useState<boolean>(false)
   const [landusesAndPurposes, setLandusesAndPurposes] = useState<LanduseAndPurpose[]>([])
+    const [lga, setLga] = useState<ZoneOption[]>([]);
   const { setRecords } = useDashboardStore((s) => s);
   const axiosPrivate = useAxiosPrivate();
 
   useEffect(() => {
     const fetchLgas = async () => {
       const data = await getLanduseAndPurposeRequest(axiosPrivate);
+      const lg = await getLgasRequest(axiosPrivate);
+
       setLandusesAndPurposes(data);
+      setLga(lg)
     };
     fetchLgas();
   }, [axiosPrivate, setLandusesAndPurposes]);
@@ -95,6 +105,12 @@ export function AddRecord() {
         }))
     );
 
+  const lgasDataSelect = (lga || []).map((item: Lgas) => ({
+    value: item.id,
+    label: item.name,
+  }))
+
+
   const onSubmit: SubmitHandler<NewUserFormInput> = async (data) => {
     const { addFile: { path } } = APIS
     const newData = {
@@ -121,7 +137,7 @@ export function AddRecord() {
       handleApiError(err);
     }
   }
-  
+
   return (
     <Dialog open={open} onOpenChange={setOpen} >
       <DialogTrigger asChild>
@@ -136,8 +152,8 @@ export function AddRecord() {
               Add new file.
             </DialogDescription>
           </DialogHeader>
-          <div className="mt-3 w-full">
-            <div className="relative">
+          <div className="mt-3 w-full flex gap-2.5">
+            <div className="relative flex-1">
               <label className="text-[12px] font-bold " >File Number*</label>
               <Input
                 className="form-input"
@@ -149,8 +165,6 @@ export function AddRecord() {
                 <em className="inline-block absolute bottom-[-19.5px] left-2.5 text-destructive italic text-[0.7em]">File Number is required</em>
               )}
             </div>
-          </div>
-          <div className="mt-3 w-full flex gap-2.5">
             <div className="relative flex-1">
               <label className="text-[12px] font-bold">Title Holder&apos;s Name*</label>
               <Input type="text"
@@ -160,6 +174,21 @@ export function AddRecord() {
               />
               {errors.title_holder_name && (
                 <em className="inline-block absolute bottom-[-19.5px] left-2.5 text-destructive italic text-[0.7em]">Title Holder&apos;s Name is required</em>
+              )}
+            </div>
+          </div>
+          <div className="mt-3 w-full flex gap-2.5">
+            <div className="relative flex-1">
+              <FormSelect
+                name="lga"
+                control={control}
+                label="Local Government Area"
+                placeholder="Select a LGA"
+                options={lgasDataSelect}
+                rules={{ required: true }}
+              />
+              {errors.lga && (
+                <em className="inline-block absolute bottom-[-19.5px] left-2.5 text-destructive italic text-[0.7em]">Select a LGA</em>
               )}
             </div>
             <div className="relative flex-1">

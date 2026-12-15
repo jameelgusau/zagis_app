@@ -44,7 +44,7 @@ export default function GroundRentHistory({
       setLoading(true);
       const { path } = getGroundRentRateById
       const response = await axiosPrivate.get(
-        path({id: fileId })
+        path({ id: fileId })
       );
 
       setHistory(response.data.data);
@@ -82,6 +82,31 @@ export default function GroundRentHistory({
 
     return format(new Date(date), "dd MMM yyyy");
   };
+
+  const historicalPayments = history?.payments.filter(
+    (payment) => payment.is_historical
+  ) ?? [];
+
+  const verifiedYears = history?.year_statuses.filter(
+    (year) =>
+      (year.status === "PAID" || year.status === "UNPAID") &&
+      year.verified_at
+  ) ?? [];
+
+  const pendingYears = history?.year_statuses.filter(
+    (year) =>
+      year.status === "UNVERIFIED" || !year.verified_at
+  ) ?? [];
+
+  const totalHistoricalPayments = historicalPayments.length;
+  const totalVerifiedYears = verifiedYears.length;
+  const totalPendingYears = pendingYears.length;
+
+  const totalHistoricalAmount = historicalPayments.reduce(
+    (total, payment) => total + Number(payment.amount),
+    0
+  );
+
 
   const statusBadge = (status: string) => {
     switch (status) {
@@ -255,7 +280,58 @@ export default function GroundRentHistory({
           )}
         </CardContent>
       </Card>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Historical Payments
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-bold">
+              {totalHistoricalPayments}
+            </p>
+          </CardContent>
+        </Card>
 
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Verified Years
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-bold text-green-600">
+              {totalVerifiedYears}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Pending Verification
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-bold text-orange-600">
+              {totalPendingYears}
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Total Historical Amount Paid
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-bold">
+              {formatAmount(totalHistoricalAmount)}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
       <Card>
         <CardHeader>
           <CardTitle>
