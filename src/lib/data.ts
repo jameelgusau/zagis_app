@@ -41,6 +41,6 @@ export const roles = [
 export const CertTypes = [
     { value: "Certificate", label: "Certificate" },
     { value: "Letter of Grant", label: "Letter of Grant" },
-    { value: "Temporary", label: "Temporary" }
+    { value: "Application", label: "Application" }
 ]
 

@@ -19,6 +19,7 @@ import { FormDatePicker } from "@/components/calender/FormDatePicker";
 import { useAxiosPrivate } from "@/hooks/useAxiosPrivate";
 import { useDashboardStore } from "@/store/dashboard-store";
 import { Spinner } from "@/components/ui/spinner";
+import { Textarea } from "@/components/ui/textarea";
 import { APIS } from '@/lib/config';
 import { FormSelect } from "@/components/react-select";
 import { getFilesRequest, getLanduseAndPurposeRequest, getLgasRequest } from "@/services/fetchdata";
@@ -46,7 +47,10 @@ interface NewUserFormInput {
   serial_number: string;
   volume_number: string;
   execution_date: string;
+  commencement_date: string;
   registration_date: string;
+  location: string;
+  area_sqm: string;
   collection_date: string;
   collected: string;
   type: SelectData;
@@ -58,7 +62,7 @@ interface NewUserFormInput {
 export function AddRecord() {
   const [open, setOpen] = useState<boolean>(false)
   const [landusesAndPurposes, setLandusesAndPurposes] = useState<LanduseAndPurpose[]>([])
-    const [lga, setLga] = useState<ZoneOption[]>([]);
+  const [lga, setLga] = useState<ZoneOption[]>([]);
   const { setRecords } = useDashboardStore((s) => s);
   const axiosPrivate = useAxiosPrivate();
 
@@ -117,7 +121,8 @@ export function AddRecord() {
       ...data,
       certificate_type: data.type.value,
       landuse_id: data.landuse.value,
-      purpose_id: data.purpose.value
+      purpose_id: data.purpose.value,
+      lga_id: data.lga.value,
     }
 
     try {
@@ -144,7 +149,7 @@ export function AddRecord() {
         <Button> <Library />Add File</Button>
       </DialogTrigger>
 
-      <DialogContent>
+      <DialogContent className="w-[95vw] sm:max-w-5xl max-h-[90vh] overflow-y-auto">
         <form onSubmit={handleSubmit(onSubmit)} >
           <DialogHeader>
             <DialogTitle >New File Form</DialogTitle>
@@ -152,8 +157,8 @@ export function AddRecord() {
               Add new file.
             </DialogDescription>
           </DialogHeader>
-          <div className="mt-3 w-full flex gap-2.5">
-            <div className="relative flex-1">
+          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="relative">
               <label className="text-[12px] font-bold " >File Number*</label>
               <Input
                 className="form-input"
@@ -165,7 +170,7 @@ export function AddRecord() {
                 <em className="inline-block absolute bottom-[-19.5px] left-2.5 text-destructive italic text-[0.7em]">File Number is required</em>
               )}
             </div>
-            <div className="relative flex-1">
+            <div className="relative">
               <label className="text-[12px] font-bold">Title Holder&apos;s Name*</label>
               <Input type="text"
                 placeholder="Enter Title Holder's Name"
@@ -176,13 +181,11 @@ export function AddRecord() {
                 <em className="inline-block absolute bottom-[-19.5px] left-2.5 text-destructive italic text-[0.7em]">Title Holder&apos;s Name is required</em>
               )}
             </div>
-          </div>
-          <div className="mt-3 w-full flex gap-2.5">
             <div className="relative flex-1">
               <FormSelect
                 name="lga"
                 control={control}
-                label="Local Government Area"
+                label="Local Government Area*"
                 placeholder="Select a LGA"
                 options={lgasDataSelect}
                 rules={{ required: true }}
@@ -191,7 +194,7 @@ export function AddRecord() {
                 <em className="inline-block absolute bottom-[-19.5px] left-2.5 text-destructive italic text-[0.7em]">Select a LGA</em>
               )}
             </div>
-            <div className="relative flex-1">
+            <div className="relative">
               <FormSelect
                 name="type"
                 control={control}
@@ -204,8 +207,17 @@ export function AddRecord() {
                 <em className="inline-block absolute bottom-[-19.5px] left-2.5 text-destructive italic text-[0.7em]">Select a Certificate Type</em>
               )}
             </div>
-          </div>
-          <div className="mt-3 w-full flex gap-2.5">
+            <div className="relative">
+              <label className="text-[12px] font-bold ">Location</label>
+              <Textarea
+                placeholder="Enter Location"
+                {...register("location", { required: true })}
+                aria-invalid={errors.location ? "true" : "false"}
+              />
+              {errors.location && (
+                <em className="inline-block absolute bottom-[-19.5px] left-2.5 text-destructive italic text-[0.7em]">Location is required</em>
+              )}
+            </div>
             <div className="relative flex-1">
               <FormSelect
                 name="landuse"
@@ -219,7 +231,7 @@ export function AddRecord() {
                 <em className="inline-block absolute bottom-[-19.5px] left-2.5 text-destructive italic text-[0.7em]">Select a Land Use</em>
               )}
             </div>
-            <div className="relative flex-1">
+            <div className="relative">
               <FormSelect
                 name="purpose"
                 control={control}
@@ -232,8 +244,14 @@ export function AddRecord() {
                 <em className="inline-block absolute bottom-[-19.5px] left-2.5 text-destructive italic text-[0.7em]">Select a Purpose</em>
               )}
             </div>
-          </div>
-          <div className="mt-3 w-full flex gap-2.5">
+            <div className="relative">
+              <label className="text-[12px] font-bold">Area (sqm)</label>
+              <Input type="number"
+                placeholder="Enter Area"
+                {...register("area_sqm")}
+                aria-invalid={errors.area_sqm ? "true" : "false"}
+              />
+            </div>
             <div className="relative">
               <label className="text-[12px] font-bold">Page Number</label>
               <Input type="number"
@@ -250,14 +268,22 @@ export function AddRecord() {
                 aria-invalid={errors.serial_number ? "true" : "false"}
               />
             </div>
-          </div>
-          <div className="mt-3 w-full flex gap-2.5">
             <div className="relative flex-1">
               <label className="text-[12px] font-bold">Volume Number</label>
               <Input type="number"
                 placeholder="Enter Volume Number"
                 {...register("volume_number")}
                 aria-invalid={errors.volume_number ? "true" : "false"}
+              />
+            </div>
+            <div className="relative w-full flex-1">
+              <FormDatePicker
+                name="commencement_date"
+                control={control}
+                label="Commencement Date"
+                fromYear={1900}
+                toYear={new Date().getFullYear()}
+                rules={{ required: "Select Date of Commencement" }}
               />
             </div>
             <div className="relative w-full flex-1">
@@ -269,8 +295,6 @@ export function AddRecord() {
                 toYear={new Date().getFullYear()}
               />
             </div>
-          </div>
-          <div className="mt-3 w-full flex gap-2.5">
             <div className="relative w-full">
               <FormDatePicker
                 name="registration_date"
@@ -288,6 +312,19 @@ export function AddRecord() {
                 fromYear={1900}
                 toYear={new Date().getFullYear()}
               />
+            </div>
+            <div className="relative">
+              <FormSelect
+                name="type"
+                control={control}
+                label="Certificate Type"
+                placeholder="Select a Certificate Type"
+                options={CertTypes}
+                rules={{ required: true }}
+              />
+              {errors.type && (
+                <em className="inline-block absolute bottom-[-19.5px] left-2.5 text-destructive italic text-[0.7em]">Select a Certificate Type</em>
+              )}
             </div>
           </div>
           <div className="my-3 w-full gap-2.5">

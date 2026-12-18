@@ -18,7 +18,7 @@ export function RecordTable() {
     const [open, setOpen] = useState(false);
     const [updateOpen, setUpdateOpen] = useState(false);
     const [selected, setSelected] = useState<FileRecord>({
-        id: "", file_id: "", cofo_number: "", title_holder_name: "", collected: "No",  purpose_id: "", landuse_id: "", certificate_type: "Temporary"
+        id: "", file_id: "", cofo_number: "", title_holder_name: "", collected: "No",  purpose_id: "", landuse_id: "", certificate_type: "Application"
     });
     const axiosPrivate = useAxiosPrivate()
     const { setRecords, records } = useDashboardStore((s) => s);

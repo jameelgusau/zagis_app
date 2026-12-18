@@ -70,7 +70,7 @@ export interface FileRecord {
   cofo_number: string;
   title_holder_name: string;
   collected: "Yes" | "No";
-  certificate_type: "Certificate" | "Letter of Grant" | "Temporary" | null
+  certificate_type: "Certificate" | "Letter of Grant" | "Application" | null
   page_number?: number | null;
   serial_number?: number | null;
   volume_number?: number | null;
